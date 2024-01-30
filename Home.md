@@ -1,1 +1,0 @@
-# 🌱 Spring Boot seed Wiki
