@@ -116,3 +116,53 @@ public class SecurityConfig {
 	}
 }
 ```
+> *cors 설정은 하지 않음 (설정법 학습 필요.)
+구현 방식의 차이만 있을 뿐, 전체 코드의 내용은 동일하다. (람다 구현으로 변함.)
+
+<br>
+
+- - -
+##### 😎 최종코드 
+- - -
+```java
+package springboot.seed.configuration;
+
+import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.frameoptions.XFrameOptionsHeaderWriter;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+	@Bean
+	public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
+		return httpSecurity
+				.httpBasic(httpBasic -> httpBasic
+						.disable())
+				.csrf(csrf -> csrf
+						.disable())
+				.headers(header -> header
+						//h2-console XFrame 관련 설정. (개발단계)
+						.addHeaderWriter(new XFrameOptionsHeaderWriter(XFrameOptionsHeaderWriter.XFrameOptionsMode.SAMEORIGIN)))
+				.authorizeHttpRequests(authorize -> authorize
+						//h2-console (개발단계 허용)
+						.requestMatchers(PathRequest.toH2Console()).permitAll()
+						//전체 허용 (개발단계 전체 API 허용)
+						.requestMatchers(AntPathRequestMatcher.antMatcher("/api/**")).permitAll()
+						//회원 가입 로그인.
+						.requestMatchers(AntPathRequestMatcher.antMatcher("/api/v1/members/join")).permitAll()
+						.requestMatchers(AntPathRequestMatcher.antMatcher("/api/v1/members/login")).permitAll()
+						.anyRequest().authenticated())
+				.sessionManagement(sessionManagement -> sessionManagement
+						.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+				.build();
+	}
+}
+```
+> h2 데이터 베이스 관련 설정까지 해주었다.
